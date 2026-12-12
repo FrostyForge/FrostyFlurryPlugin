@@ -57,26 +57,30 @@
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <FrostyToolsuiteRoot Condition="'$(FrostyToolsuiteRoot)' == ''">..\..\FrostyToolsuite</FrostyToolsuiteRoot>
+  </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyControls\FrostyControls.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyControls\FrostyControls.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyHash\FrostyHash.vcxproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyHash\FrostyHash.vcxproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyPlugin\FrostyCore.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyPlugin\FrostyCore.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostySdk\FrostySdk.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostySdk\FrostySdk.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyEditor\FrostyEditor.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyEditor\FrostyEditor.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\Plugins\ReferencesPlugin\ReferencesPlugin.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\Plugins\ReferencesPlugin\ReferencesPlugin.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\Plugins\BundleEditorPlugin\BundleEditorPlugin.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\Plugins\BundleEditorPlugin\BundleEditorPlugin.csproj">
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>

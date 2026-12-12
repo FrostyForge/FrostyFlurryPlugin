@@ -15,7 +15,7 @@ namespace Flurry.Editor
     public class OpenProjectFolderMenuExt : MenuExtension
     {
         public override string TopLevelMenuName => "File";
-        public override string SubLevelMenuName => null;
+        public override string SubLevelMenuName => "Folder System";
         public override string MenuItemName => "Open Project Folder...";
 
         public override ImageSource Icon => new ImageSourceConverter().ConvertFromString(
@@ -75,13 +75,9 @@ namespace Flurry.Editor
             
             if (Directory.EnumerateFileSystemEntries(folderPath).Count() > 0)
             {
-                MessageBoxResult result = MessageBox.Show("The selected folder is not empty.\n\nClick Yes to delete all folder contents (except .git folder) and then save. Click No to just save. Click Cancel to cancel.", "Folder Not Empty", MessageBoxButton.YesNoCancel, MessageBoxImage.Warning);
+                MessageBoxResult result = FrostyMessageBox.Show("The selected folder is not empty.\n\nDo you want to overwrite what is in this folder?", "Folder Not Empty", MessageBoxButton.YesNo);
                 
-                if (result == MessageBoxResult.Cancel) return;
-                if (result == MessageBoxResult.Yes)
-                {
-                    FlurryEditorUtils.EmptyDirectory(folderPath);
-                }
+                if (result == MessageBoxResult.No) return;
             }
             FrostyTaskWindow.Show("Exporting Project", "Exporting project to folder...", (taskLogger) =>
             {

@@ -134,7 +134,7 @@ namespace Flurry.Editor
             LoadModifiedChunks(path, h32map);
             LoadLegacyHandlers(path);
 
-            SCLog.Log("Project loaded from exploded directory: " + path);
+            SCLog.Verbose("Project loaded from exploded directory: " + path);
             return true;
         }
 

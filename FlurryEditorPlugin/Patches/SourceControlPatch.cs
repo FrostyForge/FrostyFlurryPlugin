@@ -30,33 +30,11 @@ namespace Flurry.Editor.Patches
 
             if (Directory.Exists(path))
             {
-                // clear the directory prior to save
-                FlurryEditorUtils.EmptyDirectory(path);
                 ProjectExporter.ExportDirectory(__instance, path, true, true);
                 return false;
             }
 
             return true;
-        }
-
-        public static void Postfix(FrostyProject __instance)
-        {
-            //if (s_explodedDirPath == null)
-            //    return;
-
-            //try
-            //{
-            //    SCLog.Verbose("Exporting exploded directory: " + s_explodedDirPath);
-            //    ProjectExporter.ExportDirectory(__instance, s_explodedDirPath, false, false);
-            //}
-            //catch (Exception ex)
-            //{
-            //    SCLog.Error("Save postfix failed: " + ex);
-            //}
-            //finally
-            //{
-            //    s_explodedDirPath = null;
-            //}
         }
     }
 

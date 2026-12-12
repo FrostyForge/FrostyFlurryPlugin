@@ -47,20 +47,24 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <FrostyToolsuiteRoot Condition="'$(FrostyToolsuiteRoot)' == ''">..\..\FrostyToolsuite</FrostyToolsuiteRoot>
+  </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyControls\FrostyControls.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyControls\FrostyControls.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyHash\FrostyHash.vcxproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyHash\FrostyHash.vcxproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyPlugin\FrostyCore.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyPlugin\FrostyCore.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostySdk\FrostySdk.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostySdk\FrostySdk.csproj">
       <Private>false</Private>
     </ProjectReference>
-    <ProjectReference Include="D:\Frosty\FrostyToolsuite\FrostyModManager\FrostyModManager.csproj">
+    <ProjectReference Include="$(FrostyToolsuiteRoot)\FrostyModManager\FrostyModManager.csproj">
       <Private>false</Private>
     </ProjectReference>
   </ItemGroup>
