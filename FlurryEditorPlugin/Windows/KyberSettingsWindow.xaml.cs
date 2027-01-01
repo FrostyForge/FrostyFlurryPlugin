@@ -27,27 +27,16 @@ namespace Flurry.Editor.Windows
             Loaded += ModSettingsWindow_Loaded;
         }
 
-        private string ConvertToTitleCase(string input)
+        private void SetNonFrontendOptsEnabled(bool shouldEnable)
         {
-            if (string.IsNullOrEmpty(input))
-                return input;
-
-            // Convert the string to lowercase
-            input = input.ToLower();
-
-            // Capitalize the first letter of each word
-            string[] words = input.Split(' ');
-            for (int i = 0; i < words.Length; i++)
-            {
-                if (!string.IsNullOrEmpty(words[i]))
-                {
-                    char[] letters = words[i].ToCharArray();
-                    letters[0] = char.ToUpper(letters[0]);
-                    words[i] = new string(letters);
-                }
-            }
-
-            return string.Join(" ", words);
+            gamemodeComboBox.IsEnabled = shouldEnable;
+            levelComboBox.IsEnabled = shouldEnable;
+            autoStartComboBox.IsEnabled = shouldEnable;
+            teamIdComboBox.IsEnabled = shouldEnable;
+            autoplayerTypeComboBox.IsEnabled = shouldEnable;
+            team1AutoplayerCountComboBox.IsEnabled = shouldEnable;
+            team2AutoplayerCountComboBox.IsEnabled = shouldEnable;
+            launchCommandTextBox.IsEnabled = shouldEnable;
         }
 
         private void RepopulateLevelComboBox(int oldPlayerCount)
@@ -103,6 +92,12 @@ namespace Flurry.Editor.Windows
             debugModeComboBox.Items.Add("Disabled");
             debugModeComboBox.Items.Add("Enabled");
 
+            enablePluginsComboBox.Items.Add("Disabled");
+            enablePluginsComboBox.Items.Add("Compiled Only");
+            enablePluginsComboBox.Items.Add("Dev Only");
+            enablePluginsComboBox.Items.Add("Compiled + Dev");
+
+
             //Fill Gamemodes/Levels
             EbxAssetEntry modesEntry = App.AssetManager.GetEbxEntry("UI/Data/GameModes/GameModes");
             dynamic modesRoot = App.AssetManager.GetEbx(modesEntry).RootObject;
@@ -118,7 +113,7 @@ namespace Flurry.Editor.Windows
                 if (modeEntry != null)
                 {
                     dynamic modeRoot = App.AssetManager.GetEbx(modeEntry).RootObject;
-                    string modeName = $"{ConvertToTitleCase(modeRoot.AurebeshGameModeName)} \t[{modeRoot.GameModeId}]";
+                    string modeName = $"{FlurryEditorUtils.ConvertToTitleCase(modeRoot.AurebeshGameModeName)} \t[{modeRoot.GameModeId}]";
 
                     List<(string, string)> levelPairs = new List<(string, string)>();
                     foreach (PointerRef levelPr in modeRoot.Levels)
@@ -127,13 +122,13 @@ namespace Flurry.Editor.Windows
                         if (levEntry != null)
                         {
                             dynamic levRoot = App.AssetManager.GetEbx(levEntry).RootObject;
-                            string aurabesh = ConvertToTitleCase(levRoot.LevelAurebesh.Internal.String);
+                            string aurabesh = FlurryEditorUtils.ConvertToTitleCase(levRoot.LevelAurebesh.Internal.String);
                             if (aurabesh.StartsWith("Yavin") && aurabesh.EndsWith("4"))
                                 aurabesh = "Yavin IV";
                             else if (aurabesh == "Death Star Ii")
                                 aurabesh = "Death Star II";
 
-                            string levName = $"{aurabesh} - {ConvertToTitleCase(LocalizedStringDatabase.Current.GetString((uint)levRoot.LevelName.Internal.StringHash))}";
+                            string levName = $"{aurabesh} - {FlurryEditorUtils.ConvertToTitleCase(LocalizedStringDatabase.Current.GetString((uint)levRoot.LevelName.Internal.StringHash))}";
 
                             jsonSettings.LevelOverrides.Where(levelOverride => levelOverride.LevelId == levRoot.LevelId).ToList().ForEach(levelOverride => levName = levelOverride.Name);
                             levelPairs.Add((levRoot.LevelId, levName));
@@ -189,15 +184,19 @@ namespace Flurry.Editor.Windows
             //gamemodeComboBox.SelectedIndex = 0;
 
             //Set selected index
-            kyberCliTextBox.Text = KyberSettings.CliDirectory;
+            kyberCliTextBox.Text = KyberSettings.CliPath;
+            gameExeTextBox.Text = KyberSettings.GamePath;
             moduleBranchTextInput.Text = KyberSettings.ModuleBranch;
             loadOrderComboBox.SelectedIndex = loadOrderComboBox.Items.Contains(KyberSettings.SelectedLoadOrder) ? loadOrderComboBox.Items.IndexOf(KyberSettings.SelectedLoadOrder) : 0;
             gamemodeComboBox.SelectedIndex = gameModesData.Select(data => data.Item1).Contains(KyberSettings.GameMode) ? gameModesData.Select(data => data.Item1).ToList().IndexOf(KyberSettings.GameMode) : 0;
             RepopulateLevelComboBox(0);
             levelComboBox.SelectedIndex = gameModesData[gamemodeComboBox.SelectedIndex].Item3.Select(data => data.Item1).Contains(KyberSettings.Level) ? gameModesData[gamemodeComboBox.SelectedIndex].Item3.Select(data => data.Item1).ToList().IndexOf(KyberSettings.Level) : 0;
             frontendComboBox.SelectedIndex = KyberSettings.FrontendLaunch ? 1 : 0;
+            SetNonFrontendOptsEnabled(!KyberSettings.FrontendLaunch);
             autoStartComboBox.SelectedIndex = KyberSettings.Autostart ? 1 : 0;
             debugModeComboBox.SelectedIndex = KyberSettings.DebugMode ? 1 : 0;
+            enablePluginsComboBox.SelectedIndex = KyberSettings.EnablePlugins;
+            freeformArgsTextBox.Text = KyberSettings.FreeformArgs;
             teamIdComboBox.SelectedIndex = KyberSettings.TeamId;
             team1AutoplayerCountComboBox.SelectedIndex = KyberSettings.Team1Bots;
             team2AutoplayerCountComboBox.SelectedIndex = KyberSettings.Team2Bots;
@@ -225,14 +224,17 @@ namespace Flurry.Editor.Windows
 
         private void saveButton_Click(object sender, System.Windows.RoutedEventArgs e)
         {
-            KyberSettings.CliDirectory = kyberCliTextBox.Text;
+            KyberSettings.CliPath = kyberCliTextBox.Text;
+            KyberSettings.GamePath = gameExeTextBox.Text;
             KyberSettings.SelectedLoadOrder = loadOrderComboBox.Text;
             KyberSettings.FrontendLaunch = (frontendComboBox.Text == "Enabled");
             KyberSettings.GameMode = gameModesData[gamemodeComboBox.SelectedIndex].Item1;
             KyberSettings.Level = gameModesData[gamemodeComboBox.SelectedIndex].Item3[levelComboBox.SelectedIndex].Item1;
             KyberSettings.Autostart = (autoStartComboBox.Text == "Enabled");
             KyberSettings.DebugMode = (debugModeComboBox.Text == "Enabled");
+            KyberSettings.EnablePlugins = enablePluginsComboBox.SelectedIndex;
             KyberSettings.ModuleBranch = moduleBranchTextInput.Text;
+            KyberSettings.FreeformArgs = freeformArgsTextBox.Text;
             KyberSettings.TeamId = teamIdComboBox.SelectedIndex;
             KyberSettings.AutoplayerType = autoplayerTypeComboBox.Text;
             KyberSettings.Team1Bots = team1AutoplayerCountComboBox.SelectedIndex;
@@ -249,6 +251,11 @@ namespace Flurry.Editor.Windows
             DialogResult = false;
             Close();
             App.EditorWindow.OpenEditor("[Flurry] Kyber Overrides Editor", new KyberLaunchOverridesEditor());
+        }
+
+        private void frontendComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            SetNonFrontendOptsEnabled((frontendComboBox.Text == "Enabled"));
         }
     }
 }

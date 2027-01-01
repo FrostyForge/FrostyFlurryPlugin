@@ -28,6 +28,7 @@ using System.Windows.Media.Imaging;
 using System.Xml;
 using Formatting = Newtonsoft.Json.Formatting;
 using Flurry.Editor.Windows;
+using Flurry.Editor.KyberAPI;
 
 namespace Flurry.Editor.Patches
 {
@@ -212,6 +213,8 @@ namespace Flurry.Editor.Patches
             KyberJsonSettings jsonSettings = KyberIntegration.GetKyberJsonSettings();
             if (!KyberIntegration.DoesCliExist())
                 return;
+            if (!KyberIntegration.IsUsingPatchedGameExe())
+                return;
             CancellationTokenSource cancelToken = new CancellationTokenSource();
             string editorModName = "KyberMod.fbmod";
 
@@ -234,12 +237,6 @@ namespace Flurry.Editor.Patches
 
             string editorModPath = $"Mods/Kyber/{editorModName}";
             List<string> loadOrderModPaths = fbmodNames.Select(modName => $"Mods/Kyber/{modName}").ToList();
-            FrostyTaskWindow.Show("Preparing", "", (task) =>
-            {
-                //foreach (ExportActionOverride exportAction in actions)
-                //exportAction.PreExport(task, ExportType.KyberLaunchOnly, editorModPath, loadOrderModPaths);
-                // SKIP UNIMPLEMENTED PREEXPORTS
-            });
 
 
 
@@ -322,12 +319,14 @@ namespace Flurry.Editor.Patches
                 //  Execute kyber_cli.exe
                 //
                 int randomNumber = random.Next();
-                string cliCommand = (KyberSettings.FrontendLaunch ? "start_game" : "start_server") + $" --module-branch={KyberSettings.ModuleBranch} --raw-mods \"{$@"{basePath}/Kyber-Launch.json"}\"" + (KyberSettings.DebugMode ? " --verbose --debug" : "");
+                Guid randGuid = Guid.NewGuid();
+                KyberServerManagementTabItem.SetTargetServerGuidName(randGuid.ToString());
+                string cliCommand = (KyberSettings.FrontendLaunch ? "start_game" : "start_server") + (KyberSettings.FreeformArgs.Length > 0 ? $" {KyberSettings.FreeformArgs}" : "") + $" --game-path {KyberSettings.GamePath} --module-branch {KyberSettings.ModuleBranch} --raw-mods \"{$@"{basePath}/Kyber-Launch.json"}\"" + (KyberSettings.DebugMode ? " --verbose --debug" : "");
                 if (!KyberSettings.FrontendLaunch)
-                    cliCommand += $" --server-password \"FlurryPlugin{randomNumber}\" --no-dedicated --server-name \"Test\" --map \"{KyberSettings.Level}\" --mode \"{KyberSettings.GameMode}\" --startup-commands \"{$@"{basePath}/Kyber-Commands.txt"}\"";
+                    cliCommand += $" --server-password \"FlurryPlugin{randomNumber}\" --no-dedicated --server-name \"{randGuid}\" --map \"{KyberSettings.Level}\" --mode \"{KyberSettings.GameMode}\" --startup-commands \"{$@"{basePath}/Kyber-Commands.txt"}\"";
                 App.Logger.Log(cliCommand);
 
-                ProcessStartInfo psi = new ProcessStartInfo(KyberSettings.CliDirectory);
+                ProcessStartInfo psi = new ProcessStartInfo(KyberSettings.CliPath);
                 psi.EnvironmentVariables["KYBER_ONLINE_MODE"] = "0";
                 psi.EnvironmentVariables["KYBER_ALLOW_DEDICATED"] = "1";
                 psi.EnvironmentVariables["KYBER_BYPASS_DOCKER_I_REALLY_KNOW_WHAT_I_AM_DOING"] = "1";
@@ -337,6 +336,14 @@ namespace Flurry.Editor.Patches
                     psi.EnvironmentVariables["KYBER_LOG_LEVEL"] = "debug";
                     psi.EnvironmentVariables["MAXIMA_LAUNCH_ARGS"] = "-Kyber.RenderPropertyDebug true";
                 }
+                if ((KyberSettings.EnablePlugins == 1 || KyberSettings.EnablePlugins == 3) && Directory.Exists($"{basePath}/ServerPlugins"))
+                {
+                    psi.EnvironmentVariables["KYBER_SERVER_PLUGINS_PATH"] = $"{basePath}/ServerPlugins";
+                }
+                if ((KyberSettings.EnablePlugins == 2 || KyberSettings.EnablePlugins == 3) && Directory.Exists($"{basePath}/DevPlugin"))
+                {
+                    psi.EnvironmentVariables["KYBER_DEV_PLUGIN_PATH"] = $"{basePath}/DevPlugin";
+                }
 
                 psi.Arguments = cliCommand;
                 //psi.RedirectStandardInput = true;
@@ -344,7 +351,7 @@ namespace Flurry.Editor.Patches
                 //psi.RedirectStandardOutput = true;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = false; // Show cmd window
-                psi.WorkingDirectory = Path.GetDirectoryName(KyberSettings.CliDirectory); // Set the working directory here
+                psi.WorkingDirectory = Path.GetDirectoryName(KyberSettings.CliPath); // Set the working directory here
 
                 // Start the process and read the output
                 Process process = Process.Start(psi);
@@ -502,6 +509,38 @@ namespace Flurry.Editor.Patches
                     }
                 };
                 bookmarksContextMenu.Items.Add(copyFilePathOption);
+            }
+            #endregion
+
+            #region Kyber Server manager tab - order and enable/disable
+            TabControl tabControl = __instance.MiscTabControl;
+            if (tabControl != null)
+            {
+                // Find the Kyber tab
+                TabItem kyberTab = null;
+                foreach (var item in tabControl.Items)
+                {
+                    if (item is TabItem tabItem && tabItem.Header.ToString() == "Kyber Server")
+                    {
+                        kyberTab = tabItem;
+                        break;
+                    }
+                }
+                if (kyberTab != null)
+                {
+                    // Move the Kyber tab to the end
+                    tabControl.Items.Remove(kyberTab);
+
+                    // Only add it back if enabled.
+                    if (config.KyberIntegration && ProfilesLibrary.DataVersion == (int)ProfileVersion.StarWarsBattlefrontII)
+                    {
+                        tabControl.Items.Add(kyberTab);
+                    }
+                }
+                else
+                {
+                    App.Logger.LogError("Could not find kyber server tabitem");
+                }
             }
             #endregion
         }
