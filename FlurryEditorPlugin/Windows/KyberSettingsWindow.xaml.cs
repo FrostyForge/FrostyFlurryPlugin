@@ -27,6 +27,18 @@ namespace Flurry.Editor.Windows
             Loaded += ModSettingsWindow_Loaded;
         }
 
+        private void SetNonFrontendOptsEnabled(bool shouldEnable)
+        {
+            gamemodeComboBox.IsEnabled = shouldEnable;
+            levelComboBox.IsEnabled = shouldEnable;
+            autoStartComboBox.IsEnabled = shouldEnable;
+            teamIdComboBox.IsEnabled = shouldEnable;
+            autoplayerTypeComboBox.IsEnabled = shouldEnable;
+            team1AutoplayerCountComboBox.IsEnabled = shouldEnable;
+            team2AutoplayerCountComboBox.IsEnabled = shouldEnable;
+            launchCommandTextBox.IsEnabled = shouldEnable;
+        }
+
         private void RepopulateLevelComboBox(int oldPlayerCount)
         {
             string curLevel = levelComboBox.Text;
@@ -172,16 +184,19 @@ namespace Flurry.Editor.Windows
             //gamemodeComboBox.SelectedIndex = 0;
 
             //Set selected index
-            kyberCliTextBox.Text = KyberSettings.CliDirectory;
+            kyberCliTextBox.Text = KyberSettings.CliPath;
+            gameExeTextBox.Text = KyberSettings.GamePath;
             moduleBranchTextInput.Text = KyberSettings.ModuleBranch;
             loadOrderComboBox.SelectedIndex = loadOrderComboBox.Items.Contains(KyberSettings.SelectedLoadOrder) ? loadOrderComboBox.Items.IndexOf(KyberSettings.SelectedLoadOrder) : 0;
             gamemodeComboBox.SelectedIndex = gameModesData.Select(data => data.Item1).Contains(KyberSettings.GameMode) ? gameModesData.Select(data => data.Item1).ToList().IndexOf(KyberSettings.GameMode) : 0;
             RepopulateLevelComboBox(0);
             levelComboBox.SelectedIndex = gameModesData[gamemodeComboBox.SelectedIndex].Item3.Select(data => data.Item1).Contains(KyberSettings.Level) ? gameModesData[gamemodeComboBox.SelectedIndex].Item3.Select(data => data.Item1).ToList().IndexOf(KyberSettings.Level) : 0;
             frontendComboBox.SelectedIndex = KyberSettings.FrontendLaunch ? 1 : 0;
+            SetNonFrontendOptsEnabled(!KyberSettings.FrontendLaunch);
             autoStartComboBox.SelectedIndex = KyberSettings.Autostart ? 1 : 0;
             debugModeComboBox.SelectedIndex = KyberSettings.DebugMode ? 1 : 0;
             enablePluginsComboBox.SelectedIndex = KyberSettings.EnablePlugins;
+            freeformArgsTextBox.Text = KyberSettings.FreeformArgs;
             teamIdComboBox.SelectedIndex = KyberSettings.TeamId;
             team1AutoplayerCountComboBox.SelectedIndex = KyberSettings.Team1Bots;
             team2AutoplayerCountComboBox.SelectedIndex = KyberSettings.Team2Bots;
@@ -209,7 +224,8 @@ namespace Flurry.Editor.Windows
 
         private void saveButton_Click(object sender, System.Windows.RoutedEventArgs e)
         {
-            KyberSettings.CliDirectory = kyberCliTextBox.Text;
+            KyberSettings.CliPath = kyberCliTextBox.Text;
+            KyberSettings.GamePath = gameExeTextBox.Text;
             KyberSettings.SelectedLoadOrder = loadOrderComboBox.Text;
             KyberSettings.FrontendLaunch = (frontendComboBox.Text == "Enabled");
             KyberSettings.GameMode = gameModesData[gamemodeComboBox.SelectedIndex].Item1;
@@ -218,6 +234,7 @@ namespace Flurry.Editor.Windows
             KyberSettings.DebugMode = (debugModeComboBox.Text == "Enabled");
             KyberSettings.EnablePlugins = enablePluginsComboBox.SelectedIndex;
             KyberSettings.ModuleBranch = moduleBranchTextInput.Text;
+            KyberSettings.FreeformArgs = freeformArgsTextBox.Text;
             KyberSettings.TeamId = teamIdComboBox.SelectedIndex;
             KyberSettings.AutoplayerType = autoplayerTypeComboBox.Text;
             KyberSettings.Team1Bots = team1AutoplayerCountComboBox.SelectedIndex;
@@ -234,6 +251,11 @@ namespace Flurry.Editor.Windows
             DialogResult = false;
             Close();
             App.EditorWindow.OpenEditor("[Flurry] Kyber Overrides Editor", new KyberLaunchOverridesEditor());
+        }
+
+        private void frontendComboBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        {
+            SetNonFrontendOptsEnabled((frontendComboBox.Text == "Enabled"));
         }
     }
 }

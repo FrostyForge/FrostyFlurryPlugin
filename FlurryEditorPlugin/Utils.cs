@@ -1,4 +1,5 @@
-﻿using Frosty.Core;
+﻿using Frosty.Controls;
+using Frosty.Core;
 using Frosty.Core.Attributes;
 using Frosty.Core.Controls;
 using FrostySdk.Managers;
@@ -12,6 +13,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
 
 namespace Flurry.Editor
 {
@@ -218,7 +220,10 @@ namespace Flurry.Editor
 
     public static class KyberSettings
     {
-        public static string CliDirectory { get { return Config.Get("Kyber_CliDirectory", "", ConfigScope.Global); } set { Config.Add("Kyber_CliDirectory", value, ConfigScope.Global); } }
+        // called Kyber_CliDirectory in config to maintain compatability with old versions
+        // howver, CliPath is more accurate (it stores the file name as well)
+        public static string CliPath { get { return Config.Get("Kyber_CliDirectory", "", ConfigScope.Global); } set { Config.Add("Kyber_CliDirectory", value, ConfigScope.Global); } }
+        public static string GamePath { get { return Config.Get("Kyber_GamePath", "", ConfigScope.Global); } set { Config.Add("Kyber_GamePath", value, ConfigScope.Global); } }
         public static string GameMode { get { return Config.Get("Kyber_SelectedMode", "Mode1", ConfigScope.Global); } set { Config.Add("Kyber_SelectedMode", value, ConfigScope.Global); } }
         public static string Level { get { return Config.Get("Kyber_SelectedLevel", "S6_2/Geonosis_02/Levels/Geonosis_02/Geonosis_02", ConfigScope.Global); } set { Config.Add("Kyber_SelectedLevel", value, ConfigScope.Global); } }
         public static int TeamId { get { return Config.Get("Kyber_TeamId", 1, ConfigScope.Global); } set { Config.Add("Kyber_TeamId", value, ConfigScope.Global); } }
@@ -231,6 +236,7 @@ namespace Flurry.Editor
         public static bool DebugMode { get { return Config.Get("Kyber_DebugMode", false, ConfigScope.Global); } set { Config.Add("Kyber_DebugMode", value, ConfigScope.Global); } }
         public static int EnablePlugins { get { return Config.Get("Kyber_EnablePlugins", 0, ConfigScope.Global); } set { Config.Add("Kyber_EnablePlugins", value, ConfigScope.Global); } }
         public static string ModuleBranch { get { return Config.Get("Kyber_ModuleBranch", "stable", ConfigScope.Global); } set { Config.Add("Kyber_ModuleBranch", value, ConfigScope.Global); } }
+        public static string FreeformArgs { get { return Config.Get("Kyber_FreeformArgs", "stable", ConfigScope.Global); } set { Config.Add("Kyber_FreeformArgs", value, ConfigScope.Global); } }
         public static List<string> LaunchCommands
         {
             get
@@ -351,7 +357,7 @@ namespace Flurry.Editor
 
         public static bool DoesCliExist()
         {
-            if (!File.Exists(KyberSettings.CliDirectory))
+            if (!File.Exists(KyberSettings.CliPath))
             {
                 FrostyOpenFileDialog ofd = new FrostyOpenFileDialog("Set Kyber CLI", "*.exe (kyber_cli)|*.exe", "Kyber CLI");
                 if (ofd.ShowDialog())
@@ -363,7 +369,7 @@ namespace Flurry.Editor
                     }
                     else
                     {
-                        KyberSettings.CliDirectory = ofd.FileName;
+                        KyberSettings.CliPath = ofd.FileName;
                         Config.Save();
                     }
                 }
@@ -374,6 +380,54 @@ namespace Flurry.Editor
                 }
             }
             return true;
+        }
+
+        public static bool IsUsingPatchedGameExe()
+        {
+            // Either the user selected the unpatched exe or the file they chose doesn't exist
+            // If is using a patched exe name and such a file exists, we are good.
+            if (KyberSettings.GamePath.EndsWith("kyber_starwarsbattlefrontii.exe") && File.Exists(KyberSettings.GamePath))
+            {
+                return true;
+            }
+
+            // User chose starwarsbattlefrontii.exe, but has already patched the game.
+            // Update to kyber_ file.
+            string expectedPath = Path.Combine(Path.GetDirectoryName(KyberSettings.GamePath), "kyber_starwarsbattlefrontii.exe");
+            if (File.Exists(expectedPath))
+            {
+                KyberSettings.GamePath = expectedPath;
+                return true;
+            }
+
+            // User chose game exe, but patched exe doesn't exit
+            if (KyberSettings.GamePath.EndsWith("starwarsbattlefrontii.exe") && File.Exists(KyberSettings.GamePath)) {
+                // FIXME: Implement patch_game check
+                throw new NotImplementedException("Implement patch_game check.");
+            }
+
+            // User either chose the wrong file or a file that does not exist.
+            MessageBoxResult result = FrostyMessageBox.Show("Please select your battlefront game exe", "Kyber Integration", MessageBoxButton.OKCancel);
+            switch (result)
+            {
+                case MessageBoxResult.OK:
+                    FrostyOpenFileDialog ofd = new FrostyOpenFileDialog("Set Game Path", "*.exe (starwarsbattlefrontii)|*.exe", "Game Exe");
+                    if (!ofd.ShowDialog())
+                    {
+                        break;
+                    }
+                    if (!ofd.FileName.EndsWith("starwarsbattlefrontii.exe"))
+                    {
+                        break;
+                    }
+
+                    // Recursion because now that they've picked it we need to actually patch it.
+                    return IsUsingPatchedGameExe();
+                case MessageBoxResult.Cancel:
+                    break;
+            }
+            App.Logger.LogError("[Kyber Integration] Aborting launch: Did not choose a battlefront executable.");
+            return false;
         }
 
         public static List<string> GetLoadOrder(string basePath, string editorModName = "KyberMod.fbmod")

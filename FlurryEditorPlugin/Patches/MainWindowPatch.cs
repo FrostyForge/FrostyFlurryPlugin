@@ -213,6 +213,8 @@ namespace Flurry.Editor.Patches
             KyberJsonSettings jsonSettings = KyberIntegration.GetKyberJsonSettings();
             if (!KyberIntegration.DoesCliExist())
                 return;
+            if (!KyberIntegration.IsUsingPatchedGameExe())
+                return;
             CancellationTokenSource cancelToken = new CancellationTokenSource();
             string editorModName = "KyberMod.fbmod";
 
@@ -235,12 +237,6 @@ namespace Flurry.Editor.Patches
 
             string editorModPath = $"Mods/Kyber/{editorModName}";
             List<string> loadOrderModPaths = fbmodNames.Select(modName => $"Mods/Kyber/{modName}").ToList();
-            FrostyTaskWindow.Show("Preparing", "", (task) =>
-            {
-                //foreach (ExportActionOverride exportAction in actions)
-                //exportAction.PreExport(task, ExportType.KyberLaunchOnly, editorModPath, loadOrderModPaths);
-                // SKIP UNIMPLEMENTED PREEXPORTS
-            });
 
 
 
@@ -325,12 +321,12 @@ namespace Flurry.Editor.Patches
                 int randomNumber = random.Next();
                 Guid randGuid = Guid.NewGuid();
                 KyberServerManagementTabItem.SetTargetServerGuidName(randGuid.ToString());
-                string cliCommand = (KyberSettings.FrontendLaunch ? "start_game" : "start_server") + $" --module-branch={KyberSettings.ModuleBranch} --raw-mods \"{$@"{basePath}/Kyber-Launch.json"}\"" + (KyberSettings.DebugMode ? " --verbose --debug" : "");
+                string cliCommand = (KyberSettings.FrontendLaunch ? "start_game" : "start_server") + (KyberSettings.FreeformArgs.Length > 0 ? $" {KyberSettings.FreeformArgs}" : "") + $" --game-path {KyberSettings.GamePath} --module-branch {KyberSettings.ModuleBranch} --raw-mods \"{$@"{basePath}/Kyber-Launch.json"}\"" + (KyberSettings.DebugMode ? " --verbose --debug" : "");
                 if (!KyberSettings.FrontendLaunch)
                     cliCommand += $" --server-password \"FlurryPlugin{randomNumber}\" --no-dedicated --server-name \"{randGuid}\" --map \"{KyberSettings.Level}\" --mode \"{KyberSettings.GameMode}\" --startup-commands \"{$@"{basePath}/Kyber-Commands.txt"}\"";
                 App.Logger.Log(cliCommand);
 
-                ProcessStartInfo psi = new ProcessStartInfo(KyberSettings.CliDirectory);
+                ProcessStartInfo psi = new ProcessStartInfo(KyberSettings.CliPath);
                 psi.EnvironmentVariables["KYBER_ONLINE_MODE"] = "0";
                 psi.EnvironmentVariables["KYBER_ALLOW_DEDICATED"] = "1";
                 psi.EnvironmentVariables["KYBER_BYPASS_DOCKER_I_REALLY_KNOW_WHAT_I_AM_DOING"] = "1";
@@ -355,7 +351,7 @@ namespace Flurry.Editor.Patches
                 //psi.RedirectStandardOutput = true;
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = false; // Show cmd window
-                psi.WorkingDirectory = Path.GetDirectoryName(KyberSettings.CliDirectory); // Set the working directory here
+                psi.WorkingDirectory = Path.GetDirectoryName(KyberSettings.CliPath); // Set the working directory here
 
                 // Start the process and read the output
                 Process process = Process.Start(psi);

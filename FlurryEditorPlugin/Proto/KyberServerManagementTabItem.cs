@@ -340,7 +340,7 @@ namespace Flurry.Editor.KyberAPI
                 App.Logger.Log("Getting Kyber auth token from CLI...");
                 Process process = Process.Start(new ProcessStartInfo
                 {
-                    FileName = KyberSettings.CliDirectory,
+                    FileName = KyberSettings.CliPath,
                     Arguments = "get_token",
                     RedirectStandardOutput = true,
                     UseShellExecute = false,

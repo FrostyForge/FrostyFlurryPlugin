@@ -22,7 +22,7 @@
                         <Image Source="../Images/KyberCog.png"
                             RenderOptions.BitmapScalingMode="Fant"
                             Width="28" />
-                        <Label Content="Kyber Launcher Options" FontFamily="Global User Interface" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="14"/>
+                        <Label Content="Kyber Server Options" FontFamily="Global User Interface" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" FontSize="14"/>
                     </StackPanel>
                 </Grid>
 
@@ -31,8 +31,12 @@
                 <Grid DockPanel.Dock="Top" Margin="5">
                     <StackPanel>
                         <DockPanel LastChildFill="True">
-                            <Label Content="KYBER CLI Directory " FontFamily="Global User Interface" Width="125"/>
+                            <Label Content="KYBER CLI Path " FontFamily="Global User Interface" Width="125"/>
                             <TextBox Grid.Column="1" x:Name="kyberCliTextBox" VerticalContentAlignment="Center" Text="" Margin="1" BorderThickness="1"/>
+                        </DockPanel>
+                        <DockPanel LastChildFill="True">
+                            <Label Content="Game EXE Path " FontFamily="Global User Interface" Width="125"/>
+                            <TextBox Grid.Column="1" x:Name="gameExeTextBox" VerticalContentAlignment="Center" Text="" Margin="1" BorderThickness="1"/>
                         </DockPanel>
                         <DockPanel LastChildFill="True">
                             <Label Content="Load Order " FontFamily="Global User Interface" Width="125"/>
@@ -61,15 +65,19 @@
                                 </DockPanel>
                                 <DockPanel Grid.Column="2" LastChildFill="True">
                                     <Label Content="Module Branch " FontFamily="Global User Interface" Width="125"/>
-                                    <TextBox x:Name="moduleBranchTextInput" VerticalContentAlignment="Center" Text="stable" Margin="1" BorderThickness="1" Width="125"/>
+                                    <TextBox x:Name="moduleBranchTextInput" VerticalContentAlignment="Center" Text="stable" Margin="1" BorderThickness="1"/>
                                 </DockPanel>
                             </Grid>
+                        </DockPanel>
+                        <DockPanel LastChildFill="True">
+                            <Label Content="Other Args (optonal) " FontFamily="Global User Interface" Width="125"/>
+                            <TextBox Grid.Column="1" x:Name="freeformArgsTextBox" VerticalContentAlignment="Center" Text="" Margin="1" BorderThickness="1"/>
                         </DockPanel>
                         <DockPanel LastChildFill="True" Margin="15">
                         </DockPanel>
                         <DockPanel LastChildFill="True">
                             <Label Content="Frontend " FontFamily="Global User Interface" Width="125"/>
-                            <ComboBox x:Name="frontendComboBox" VerticalContentAlignment="Center" Margin="1" BorderThickness="1"/>
+                            <ComboBox x:Name="frontendComboBox" VerticalContentAlignment="Center" Margin="1" BorderThickness="1" SelectionChanged="frontendComboBox_SelectionChanged"/>
                         </DockPanel>
                         <DockPanel LastChildFill="True">
                             <Label Content="Gamemode " FontFamily="Global User Interface" Width="125"/>
